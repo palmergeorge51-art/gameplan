@@ -265,6 +265,24 @@
   .bundle-total-row .bt-label{font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--gold);}
   .bundle-total-row .bt-value{font-family:'Space Mono',monospace; font-size:13px; color:var(--card-text-2); text-decoration:line-through;}
 
+  /* bonuses */
+  .bonus-block{position:relative; margin-bottom:22px;}
+  .bonus-head{
+    font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:10px; display:flex; align-items:center; gap:10px;
+  }
+  .bonus-head::after{content:""; flex:1; height:1px; background:var(--line);}
+  .bonus-list{list-style:none; border:1px dashed rgba(232,169,59,0.45); border-radius:12px; overflow:hidden; background:rgba(232,169,59,0.04);}
+  .bonus-item{
+    display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px dashed var(--line);
+  }
+  .bonus-item:last-child{border-bottom:none;}
+  .bonus-badge{
+    font-family:'Space Mono',monospace; font-size:9.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+    background:var(--gold); color:var(--ink); padding:3px 7px; border-radius:5px; flex-shrink:0;
+  }
+  .bonus-name{font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px; color:var(--paper);}
+
   .price-row{
     display:flex; align-items:center; gap:12px; margin-bottom:18px; position:relative;
   }
@@ -483,6 +501,14 @@ btnLight.addEventListener('click', ()=>setTheme('light'));
 
 /* ============ CONFIG ============ */
 const CHECKOUT_URL = "https://gorj.lemonsqueezy.com/checkout/buy/9018d0cb-27e6-4190-804f-6eaf6684bf0d?logo=0";
+
+const BONUSES = [
+  "Product Launch Tracker",
+  "500 Post Hooks",
+  "500 Post Templates",
+  "Sell With Replies",
+  "The Social Sales Funnel"
+];
 
 const QUESTIONS = [
   {
@@ -1024,6 +1050,18 @@ function showResult(){
           <span class="bt-value">$135</span>
         </li>
       </ul>
+
+      <div class="bonus-block">
+        <div class="bonus-head">Plus 5 free bonuses</div>
+        <ul class="bonus-list">
+          ${BONUSES.map(b => `
+            <li class="bonus-item">
+              <span class="bonus-badge">Bonus</span>
+              <span class="bonus-name">${b}</span>
+            </li>
+          `).join("")}
+        </ul>
+      </div>
 
       <div class="price-row">
         <span class="price-new">$27</span>
