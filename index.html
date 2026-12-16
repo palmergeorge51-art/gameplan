@@ -398,7 +398,44 @@
     line-height:1.6; color:var(--card-text-2); position:relative;
   }
 
+  .print-head{display:none;}
+
+  /* 7-day calendar + hooks */
+  .cal-card, .hooks-card{
+    margin-top:26px; background:var(--ink-2); border:1px solid var(--line); border-radius:14px; padding:28px 26px;
+  }
+  .cal-eyebrow{font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold); margin-bottom:10px;}
+  .cal-title{font-family:'Fraunces',serif; font-weight:700; font-size:22px; margin-bottom:8px; color:var(--paper);}
+  .cal-detail{font-size:14px; line-height:1.6; color:var(--card-text); margin-bottom:16px;}
+  .day-row{display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--line);}
+  .day-row:last-child{border-bottom:none;}
+  .day-badge{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:11px; color:var(--ink); background:var(--gold);
+    min-width:40px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;
+  }
+  .day-body h4{font-family:'Inter',sans-serif; font-weight:700; font-size:14.5px; margin-bottom:3px; color:var(--paper);}
+  .day-body p{font-size:13.5px; line-height:1.55; color:var(--card-text);}
+  .hook-list{list-style:none; padding:0; margin:0;}
+  .hook-list li{
+    font-family:'Fraunces',serif; font-style:italic; font-size:15px; line-height:1.45; color:var(--paper);
+    border-left:3px solid var(--gold); padding:4px 0 4px 14px; margin-bottom:12px;
+  }
+  .hook-list li:last-child{margin-bottom:0;}
+
   @media print{
+    @page{margin:14mm;}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .print-head{display:block; text-align:center; margin-bottom:18px; color:#12172B;}
+    .print-head .ph-title{font-family:'Fraunces',serif; font-weight:700; font-size:26px;}
+    .print-head .ph-sub{font-family:'Space Mono',monospace; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:#555; margin-top:4px;}
+    html{background:#fff !important;}
+    .rhythm-card, .math-card, .tips-card, .cal-card, .hooks-card, .ledger-item, .day-row, .insight-block, .mistake-callout, .gap-callout{break-inside:avoid;}
+    .perf-row::before, .perf-row::after{background:#fff;}
+    .cal-card, .hooks-card{background:#fff; border:1px solid #ccc; color:#12172B; margin-top:18px;}
+    .cal-title, .day-body h4{color:#12172B;}
+    .cal-detail, .day-body p{color:#444;}
+    .day-row{border-bottom:1px solid #ddd;}
+    .hook-list li{color:#12172B;}
     .theme-toggle, .ticker, header, #quiz-area, #loading-area, .upsell, .download-btn, .restart{display:none !important;}
     body{background:#fff !important;}
     .wrap{max-width:100%; padding:0;}
@@ -582,11 +619,24 @@ const QUESTIONS = [
     ]
   },
   {
+    key: "niche",
+    title: "What are you selling, or planning to sell? Describe it in a few words.",
+    input: true,
+    placeholder: "e.g. budget planner for students",
+    btn: "Continue →"
+  },
+  {
     key: "name",
     title: "Last thing, what should we call you on your game plan?",
-    input: true
+    input: true,
+    placeholder: "First name",
+    btn: "See my game plan →"
   }
 ];
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
 
 let current = 0;
 let answers = {};
@@ -605,8 +655,8 @@ function renderQuiz(){
   let optsHtml = "";
   if(q.input){
     optsHtml = `
-      <input type="text" id="name-input" placeholder="First name" autocomplete="off" value="${answers.name||''}">
-      <button class="continue-btn" id="continue-btn" ${answers.name ? '' : 'disabled'}>See my game plan →</button>
+      <input type="text" id="name-input" maxlength="60" placeholder="${esc(q.placeholder)}" autocomplete="off" value="${esc(answers[q.key]||'')}">
+      <button class="continue-btn" id="continue-btn" ${answers[q.key] ? '' : 'disabled'}>${q.btn}</button>
     `;
   } else {
     optsHtml = q.options.map(o => `
@@ -634,11 +684,11 @@ function renderQuiz(){
     const inp = document.getElementById('name-input');
     const btn = document.getElementById('continue-btn');
     inp.addEventListener('input', ()=>{
-      answers.name = inp.value.trim();
-      btn.disabled = answers.name.length === 0;
+      answers[q.key] = inp.value.trim();
+      btn.disabled = answers[q.key].length === 0;
     });
     inp.addEventListener('keydown', (e)=>{
-      if(e.key==='Enter' && answers.name && !locked){ locked = true; advance(); }
+      if(e.key==='Enter' && answers[q.key] && !locked){ locked = true; advance(); }
     });
     btn.addEventListener('click', ()=>{
       if(locked) return;
@@ -815,7 +865,7 @@ function buildSteps(a){
 
   steps.push({
     title: "Lock your starting product",
-    body: `Based on your answers, your best entry point is a ${p.name.toLowerCase()}. ${p.detail}`,
+    body: `Based on your answers, your best entry point is a ${p.name.toLowerCase()}. ${p.detail}` + (a.niche ? ` Your focus: ${esc(a.niche)}.` : ""),
     tag: p.name
   });
 
@@ -870,11 +920,50 @@ function buildSteps(a){
 
 function showResult(){
   loadingArea.classList.add('hidden');
-  const DEFAULT_ANSWERS = { stage:'B', time:'B', product:'A', blocker:'A', audience:'A', pricing:'A', consistency:'C', name:'' };
+  const DEFAULT_ANSWERS = { stage:'B', time:'B', product:'A', blocker:'A', audience:'A', pricing:'A', consistency:'C', name:'', niche:'' };
   const a = Object.assign({}, DEFAULT_ANSWERS, answers);
+  const n = a.niche ? esc(a.niche) : "your product";
+  const TIME_BLOCK = { A:"30 minutes", B:"1 hour", C:"2 to 3 hours", D:"4+ hours" }[a.time] || "1 hour";
+  const planKind = (a.stage === "C") ? "C" : (a.stage === "D" ? "D" : "AB");
+  const calendar = {
+    AB: [
+      ["Name the problem", `Write one sentence: who has the problem your ${n} solves, and what it costs them. Everything else builds on this.`],
+      ["Outline the product", `List the parts of your ${n}. Cut everything that isn't needed for a first version people can use.`],
+      ["Build the rough version", `Use today's time block to build only the core of your ${n}. Ugly is fine, finished is the goal.`],
+      ["Package and deliver", `Add a simple cover, short instructions and a delivery link. Write a one-line promise for your ${n}.`],
+      ["Set up checkout", `Pick your price, connect payment, and buy it yourself once to confirm delivery works.`],
+      ["Post the problem", `Publish your first post about the problem your ${n} solves. Put the buy link in your bio.`],
+      ["Make the offer", `Post the offer directly, then message 5 people who engaged. Write down every question they ask.`]
+    ],
+    C: [
+      ["Rewrite the promise", `Describe the one outcome your ${n} gives, in a single sentence a stranger would understand.`],
+      ["Audit the last launch", `Look at where people dropped off: saw the post, clicked, or left the page. Fix the biggest drop first.`],
+      ["Rewrite your headline", `Rewrite the top three lines of your sales page or post around the new promise for your ${n}.`],
+      ["Add proof", `Add one result, screenshot, testimonial or before-and-after showing your ${n} works.`],
+      ["Relaunch the offer", `Post the new version of the offer. Keep the product and price the same so you can see what the new wording does.`],
+      ["Follow up", `Message everyone who showed interest this week, one by one. Answer their questions and give them a clear next step.`],
+      ["Review and adjust", `Count views, clicks and sales. Keep what moved the numbers and change only one thing for next week.`]
+    ],
+    D: [
+      ["Find your winner", `Pick the one post, channel or offer that has brought you sales for your ${n}. This is what you repeat.`],
+      ["Write 5 hooks", `Write five new hooks for that same offer. Don't change the offer, only the opening line.`],
+      ["Post the best hook", `Publish your strongest hook and reply to every comment within the first hour.`],
+      ["Direct outreach", `Message 10 people who fit your buyer, with a short personal note and the link.`],
+      ["Share proof", `Post a buyer result, a screenshot of a sale, or a quick walkthrough of your ${n} in use.`],
+      ["Follow up with warm leads", `Message everyone who replied, clicked or asked a question this week.`],
+      ["Review and repeat", `Check which hook and message got the most clicks. Use that again next week.`]
+    ]
+  }[planKind];
+  const starterHooks = [
+    `The biggest mistake people make with ${n}, and the quick fix`,
+    `3 signs you need help with ${n}`,
+    `Why most people quit on ${n} in week one`,
+    `I made something for ${n} so you don't have to start from scratch`,
+    `Before you spend a dollar on ${n}, read this`
+  ];
   const stageMeta = STAGE_META[a.stage] || STAGE_META.B;
   const steps = buildSteps(a);
-  const firstName = a.name || "Founder";
+  const firstName = a.name ? esc(a.name) : "Founder";
 
   const stepsHtml = steps.map((s,i)=>`
     <div class="ledger-item">
@@ -903,6 +992,10 @@ function showResult(){
   const starterPosts = STARTER_POSTS[a.product] || STARTER_POSTS.A;
 
   resultArea.innerHTML = `
+    <div class="print-head">
+      <div class="ph-title">${firstName}'s Daily Sales Gameplan</div>
+      <div class="ph-sub">Ticket No. ${getTicketNumber()}${a.niche ? ' · ' + n : ''}</div>
+    </div>
     <div class="ticket">
       <div class="ticket-top">
         <div class="ticket-brand">
@@ -946,6 +1039,27 @@ function showResult(){
       <div class="ticket-bottom">
         ${stepsHtml}
       </div>
+    </div>
+
+    <div class="cal-card">
+      <div class="cal-eyebrow">Your First 7 Days</div>
+      <h3 class="cal-title">Day-by-day action plan</h3>
+      <p class="cal-detail">Built around your ${TIME_BLOCK} a day and your ${n}. Do one day at a time, and don't skip ahead.</p>
+      ${calendar.map((d,i)=>`
+        <div class="day-row">
+          <div class="day-badge">DAY ${i+1}</div>
+          <div class="day-body"><h4>${d[0]}</h4><p>${d[1]}</p></div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="hooks-card">
+      <div class="cal-eyebrow">Free Starter Pack</div>
+      <h3 class="cal-title">5 hooks for your ${n}</h3>
+      <p class="cal-detail">Use these as the first line of your posts this week. Edit the wording to sound like you.</p>
+      <ul class="hook-list">
+        ${starterHooks.map(h=>`<li>${h}</li>`).join("")}
+      </ul>
     </div>
 
     <div class="rhythm-card">
@@ -1071,7 +1185,7 @@ function showResult(){
         </div>
       </div>
       <a href="${CHECKOUT_URL}" class="cta-btn" target="_blank" rel="noopener">Get The Daily Sales System, $27 →</a>
-      <div class="cta-sub">Instant access, built for exactly for you, ${firstName}</div>
+      <div class="cta-sub">Instant access, built exactly for you, ${firstName}</div>
     </div>
 
     <button class="restart" id="restart-btn">↻ Retake the gameplan</button>
